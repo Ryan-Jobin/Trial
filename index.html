@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <title>FollowUp — Lead tracker</title>
+    <style>
+      :root {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #202c29;
+        background: #f6f7f4;
+        font-synthesis: none;
+        --green: #245c49;
+        --green-light: #e8f1eb;
+        --muted: #78827d;
+        --line: #e7eae5;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+
+      .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+      aside {
+        display: flex;
+        flex-direction: column;
+        padding: 27px 18px;
+        border-right: 1px solid var(--line);
+        background: #fff;
+      }
+      .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px; color: #203a30; font-size: 1.1rem; font-weight: 780; letter-spacing: -.04em; }
+      .brand-mark { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 10px; background: var(--green); color: #fff; font-size: 1rem; }
+      .workspace { margin: 43px 9px 10px; color: #a0a9a3; font-size: .68rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+      nav { display: grid; gap: 5px; }
+      nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 9px; color: #69756e; font-size: .85rem; text-decoration: none; }
+      nav a.active { background: var(--green-light); color: var(--green); font-weight: 700; }
+      .nav-icon { width: 17px; text-align: center; font-size: 1rem; }
+      .sidebar-bottom { margin-top: auto; padding: 16px 10px 0; border-top: 1px solid var(--line); color: #849088; font-size: .76rem; line-height: 1.6; }
+
+      main { width: min(100%, 1250px); margin: auto; padding: 38px clamp(20px, 4vw, 56px) 50px; }
+      .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+      .date-label { margin: 0 0 7px; color: var(--muted); font-size: .75rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -.055em; }
+      .header-copy { margin: 8px 0 0; color: var(--muted); font-size: .9rem; }
+      .primary, .secondary, .quiet-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-size: .83rem; font-weight: 700; transition: background .15s, border-color .15s; }
+      .primary { padding: 11px 16px; border: 1px solid var(--green); background: var(--green); color: white; }
+      .primary:hover { background: #194b39; }
+      .secondary { padding: 9px 12px; border: 1px solid var(--line); background: white; color: #334139; }
+      .secondary:hover { border-color: #b7c8bc; background: #fbfcfb; }
+      .quiet-button { padding: 7px 9px; border: 0; background: transparent; color: var(--green); font-size: .75rem; }
+      button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #9fcdb1; outline-offset: 2px; }
+
+      .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 25px; }
+      .metric { padding: 19px 21px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+      .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .78rem; font-weight: 620; }
+      .metric-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: #f3f6f2; color: var(--green); }
+      .metric-value { margin: 14px 0 4px; font-size: 1.8rem; font-weight: 760; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+      .metric-note { color: #89938d; font-size: .72rem; }
+
+      .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+      .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 19px 21px; border-bottom: 1px solid var(--line); }
+      .panel-title { margin: 0; font-size: 1rem; letter-spacing: -.025em; }
+      .panel-subtitle { margin: 5px 0 0; color: var(--muted); font-size: .76rem; }
+      .toolbar { display: flex; align-items: center; gap: 9px; }
+      .search-wrap { position: relative; }
+      .search-icon { position: absolute; top: 50%; left: 11px; color: #929b96; transform: translateY(-50%); pointer-events: none; }
+      .search, .filter { height: 37px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #36423b; font-size: .78rem; }
+      .search { width: 210px; padding: 0 10px 0 32px; }
+      .filter { padding: 0 28px 0 10px; }
+      .table-scroll { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      th { padding: 11px 18px; background: #fbfcfa; color: #89928d; font-size: .65rem; font-weight: 740; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+      td { padding: 15px 18px; border-top: 1px solid #f0f2ef; color: #46534b; font-size: .78rem; white-space: nowrap; }
+      tbody tr:hover { background: #fcfdfb; }
+      .lead-name { color: #28352d; font-weight: 700; }
+      .lead-company { margin-top: 4px; color: #8a948e; font-size: .7rem; }
+      .contact-cell a { color: #52665a; text-decoration: none; }
+      .contact-cell a:hover { color: var(--green); text-decoration: underline; }
+      .stage { display: inline-block; padding: 5px 8px; border-radius: 99px; background: #f0f3f0; color: #657169; font-size: .68rem; font-weight: 700; }
+      .stage-new { background: #edf2fb; color: #536c9c; }
+      .stage-contacted { background: #fdf2df; color: #9a7131; }
+      .stage-quoted { background: #f0ebfb; color: #755e9a; }
+      .stage-won { background: #e7f3e9; color: #42774b; }
+      .stage-lost { background: #f3eeee; color: #8b6666; }
+      .due { color: #a45b42; font-weight: 680; }
+      .empty { padding: 46px 20px; color: var(--muted); text-align: center; }
+      .empty strong { display: block; margin-bottom: 6px; color: #344239; font-size: .9rem; }
+      .table-footer { padding: 12px 19px; border-top: 1px solid var(--line); color: #89928d; font-size: .72rem; }
+
+      dialog { width: min(100% - 28px, 470px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: white; color: #25322a; box-shadow: 0 25px 100px #18271e3d; }
+      dialog::backdrop { background: #13231b78; backdrop-filter: blur(2px); }
+      .form-head { display: flex; justify-content: space-between; gap: 12px; padding: 21px 23px 15px; border-bottom: 1px solid var(--line); }
+      .form-head h2 { margin: 0; font-size: 1.12rem; letter-spacing: -.03em; }
+      .form-head p { margin: 5px 0 0; color: var(--muted); font-size: .76rem; }
+      .close-button { width: 30px; height: 30px; border: 0; border-radius: 7px; background: #f4f6f3; color: #647169; font-size: 1.1rem; }
+      form { padding: 19px 23px 22px; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+      .field { display: grid; gap: 6px; }
+      .field.full { grid-column: 1 / -1; }
+      .field label { color: #56635b; font-size: .73rem; font-weight: 680; }
+      .field input, .field select { width: 100%; height: 39px; padding: 0 10px; border: 1px solid #dfe5df; border-radius: 7px; background: white; color: #26332b; font-size: .8rem; }
+      .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+      .mobile-note { display: none; }
+
+      @media (max-width: 760px) {
+        .app { grid-template-columns: 1fr; }
+        aside { position: sticky; z-index: 2; top: 0; flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 17px; border-right: 0; border-bottom: 1px solid var(--line); }
+        .workspace, .sidebar-bottom { display: none; }
+        nav { display: flex; }
+        nav a { padding: 9px; }
+        nav a span:last-child { display: none; }
+        main { padding: 27px 18px 38px; }
+      }
+      @media (max-width: 540px) {
+        .header { align-items: flex-start; }
+        .header-copy { max-width: 230px; line-height: 1.45; }
+        .header .primary { padding: 10px 11px; font-size: .75rem; }
+        .metrics { grid-template-columns: 1fr 1fr; gap: 9px; }
+        .metric { padding: 14px; }
+        .metric:last-child { grid-column: 1 / -1; }
+        .metric-value { font-size: 1.55rem; }
+        .panel-heading { align-items: flex-start; flex-direction: column; padding: 16px; }
+        .toolbar { width: 100%; }
+        .search-wrap { flex: 1; }
+        .search { width: 100%; }
+        .filter { max-width: 130px; }
+        th, td { padding-right: 13px; padding-left: 13px; }
+        .mobile-note { display: block; margin: 10px 0 0; color: #87918a; font-size: .68rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside>
+        <div class="brand"><span class="brand-mark" aria-hidden="true">↗</span> FollowUp</div>
+        <p class="workspace">Workspace</p>
+        <nav aria-label="Main navigation">
+          <a class="active" href="#leads"><span class="nav-icon" aria-hidden="true">▦</span><span>Lead tracker</span></a>
+        </nav>
+        <div class="sidebar-bottom">A clear next step for every new inquiry.</div>
+      </aside>
+
+      <main>
+        <header class="header">
+          <div>
+            <p class="date-label" id="today-label"></p>
+            <h1>Your leads, in motion.</h1>
+            <p class="header-copy">Keep every inquiry moving toward a booked job.</p>
+          </div>
+          <button class="primary" id="add-lead-button" type="button"><span aria-hidden="true">＋</span> Add lead</button>
+        </header>
+
+        <section class="metrics" aria-label="Lead summary">
+          <article class="metric">
+            <div class="metric-top">Active leads <span class="metric-icon" aria-hidden="true">◉</span></div>
+            <div class="metric-value" id="active-count">0</div>
+            <div class="metric-note">Open conversations</div>
+          </article>
+          <article class="metric">
+            <div class="metric-top">Follow-ups due <span class="metric-icon" aria-hidden="true">◷</span></div>
+            <div class="metric-value" id="due-count">0</div>
+            <div class="metric-note">Ready for your next touch</div>
+          </article>
+          <article class="metric">
+            <div class="metric-top">Won this month <span class="metric-icon" aria-hidden="true">✓</span></div>
+            <div class="metric-value" id="won-value">$0</div>
+            <div class="metric-note">Estimated value of won leads</div>
+          </article>
+        </section>
+
+        <section class="panel" id="leads" aria-labelledby="leads-title">
+          <div class="panel-heading">
+            <div>
+              <h2 class="panel-title" id="leads-title">Your lead list</h2>
+              <p class="panel-subtitle">A little follow-up can make a big difference.</p>
+            </div>
+            <div class="toolbar">
+              <label class="search-wrap">
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <span class="visually-hidden" hidden>Search leads</span>
+                <input class="search" id="search" type="search" placeholder="Search leads">
+              </label>
+              <select class="filter" id="stage-filter" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="New">New</option>
+                <option value="Contacted">Contacted</option>
+                <option value="Quoted">Quoted</option>
+                <option value="Won">Won</option>
+                <option value="Lost">Lost</option>
+              </select>
+            </div>
+          </div>
+          <p class="mobile-note">Swipe horizontally to see all lead details.</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Lead</th><th scope="col">Contact</th><th scope="col">Service</th><th scope="col">Est. value</th><th scope="col">Next follow-up</th><th scope="col">Status</th></tr>
+              </thead>
+              <tbody id="lead-rows"></tbody>
+            </table>
+            <div class="empty" id="empty-state" hidden><strong>No leads found</strong>Add a lead or adjust your search.</div>
+          </div>
+          <footer class="table-footer" id="lead-total"></footer>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="lead-dialog" aria-labelledby="form-title">
+      <div class="form-head">
+        <div><h2 id="form-title">Add a lead</h2><p>Save the details and set a next step.</p></div>
+        <button class="close-button" id="close-dialog" type="button" aria-label="Close form">×</button>
+      </div>
+      <form id="lead-form">
+        <div class="form-grid">
+          <div class="field"><label for="name">Name *</label><input id="name" name="name" required autocomplete="name" placeholder="Alex Morgan"></div>
+          <div class="field"><label for="company">Company</label><input id="company" name="company" autocomplete="organization" placeholder="Morgan Home"></div>
+          <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="(555) 010-2040"></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" placeholder="alex@example.com"></div>
+          <div class="field"><label for="service">Service</label><input id="service" name="service" placeholder="Kitchen remodel"></div>
+          <div class="field"><label for="value">Estimated value ($)</label><input id="value" name="value" type="number" min="0" step="1" placeholder="2500"></div>
+          <div class="field"><label for="follow-up">Follow-up date *</label><input id="follow-up" name="followUp" type="date" required></div>
+          <div class="field"><label for="source">Lead source</label><select id="source" name="source"><option>Referral</option><option>Website</option><option>Phone call</option><option>Social media</option><option>Other</option></select></div>
+        </div>
+        <div class="form-actions"><button class="secondary" id="cancel-dialog" type="button">Cancel</button><button class="primary" type="submit">Save lead</button></div>
+      </form>
+    </dialog>
+
+    <script>
+      (() => {
+        const storageKey = "followup-leads-v1";
+        const today = new Date();
+        function localDate(date) {
+          const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+          return local.toISOString().slice(0, 10);
+        }
+        function dateOffset(days) {
+          const date = new Date(today);
+          date.setDate(date.getDate() + days);
+          return localDate(date);
+        }
+        const sampleLeads = [
+          { id: "sample-1", name: "Maya Chen", company: "Chen Home", phone: "(555) 014-8821", email: "maya@example.com", service: "Bathroom refresh", value: 4800, followUp: dateOffset(0), source: "Website", stage: "Quoted", createdAt: dateOffset(-2) },
+          { id: "sample-2", name: "Ethan Brooks", company: "Brooks & Co.", phone: "(555) 019-2744", email: "ethan@example.com", service: "Deck repair", value: 2200, followUp: dateOffset(0), source: "Referral", stage: "Contacted", createdAt: dateOffset(-1) },
+          { id: "sample-3", name: "Sofia Patel", company: "Homeowner", phone: "(555) 012-4460", email: "sofia@example.com", service: "Kitchen estimate", value: 7600, followUp: dateOffset(2), source: "Phone call", stage: "New", createdAt: dateOffset(0) },
+          { id: "sample-4", name: "Noah Williams", company: "Williams Property", phone: "(555) 017-3068", email: "noah@example.com", service: "Exterior painting", value: 3600, followUp: dateOffset(4), source: "Website", stage: "New", createdAt: dateOffset(-3) }
+        ];
+        let leads;
+        try {
+          const saved = localStorage.getItem(storageKey);
+          leads = saved === null ? sampleLeads : JSON.parse(saved);
+          if (!Array.isArray(leads)) throw new Error("Saved lead data must be a list.");
+        } catch (error) {
+          console.error("Could not load saved leads:", error);
+          leads = sampleLeads;
+        }
+
+        const rows = document.querySelector("#lead-rows");
+        const dialog = document.querySelector("#lead-dialog");
+        const form = document.querySelector("#lead-form");
+        const search = document.querySelector("#search");
+        const stageFilter = document.querySelector("#stage-filter");
+        const todayString = localDate(today);
+
+        document.querySelector("#today-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(today);
+        document.querySelector("#follow-up").value = todayString;
+
+        function save() {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(leads));
+          } catch (error) {
+            console.error("Could not save leads:", error);
+            window.alert("Your changes could not be saved in this browser.");
+          }
+        }
+
+        function formatDate(value) {
+          if (!value) return "Not set";
+          const [year, month, day] = value.split("-").map(Number);
+          return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(year, month - 1, day));
+        }
+
+        function money(value) {
+          return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(Number(value) || 0);
+        }
+
+        function makeCell(content, className = "") {
+          const cell = document.createElement("td");
+          if (className) cell.className = className;
+          if (content instanceof Node) cell.append(content);
+          else cell.textContent = content;
+          return cell;
+        }
+
+        function render() {
+          const openLeads = leads.filter((lead) => !["Won", "Lost"].includes(lead.stage));
+          const dueLeads = openLeads.filter((lead) => lead.followUp && lead.followUp <= todayString);
+          const wonThisMonth = leads.filter((lead) => lead.stage === "Won" && lead.createdAt?.slice(0, 7) === todayString.slice(0, 7))
+            .reduce((sum, lead) => sum + (Number(lead.value) || 0), 0);
+          document.querySelector("#active-count").textContent = String(openLeads.length);
+          document.querySelector("#due-count").textContent = String(dueLeads.length);
+          document.querySelector("#won-value").textContent = money(wonThisMonth);
+
+          const query = search.value.trim().toLowerCase();
+          const filtered = leads.filter((lead) => {
+            const matchesStage = stageFilter.value === "all" || lead.stage === stageFilter.value;
+            const searchable = [lead.name, lead.company, lead.phone, lead.email, lead.service, lead.source].join(" ").toLowerCase();
+            return matchesStage && searchable.includes(query);
+          }).sort((a, b) => (a.followUp || "9999-99-99").localeCompare(b.followUp || "9999-99-99"));
+
+          rows.replaceChildren();
+          for (const lead of filtered) {
+            const row = document.createElement("tr");
+            const name = document.createElement("div");
+            name.className = "lead-name";
+            name.textContent = lead.name;
+            const company = document.createElement("div");
+            company.className = "lead-company";
+            company.textContent = lead.company || lead.source || "New inquiry";
+            const leadCell = document.createElement("td");
+            leadCell.append(name, company);
+            row.append(leadCell);
+
+            const contact = document.createElement("div");
+            contact.className = "contact-cell";
+            if (lead.phone) {
+              const phone = document.createElement("a");
+              phone.href = `tel:${lead.phone.replace(/[^\d+]/g, "")}`;
+              phone.textContent = lead.phone;
+              contact.append(phone);
+            } else if (lead.email) {
+              const email = document.createElement("a");
+              email.href = `mailto:${lead.email}`;
+              email.textContent = lead.email;
+              contact.append(email);
+            } else {
+              contact.textContent = "—";
+            }
+            row.append(makeCell(contact));
+            row.append(makeCell(lead.service || "—"));
+            row.append(makeCell(money(lead.value)));
+
+            const followUp = makeCell(formatDate(lead.followUp), lead.followUp && lead.followUp <= todayString && !["Won", "Lost"].includes(lead.stage) ? "due" : "");
+            row.append(followUp);
+
+            const stageSelect = document.createElement("select");
+            stageSelect.className = `stage stage-${lead.stage.toLowerCase()}`;
+            stageSelect.setAttribute("aria-label", `Status for ${lead.name}`);
+            for (const stage of ["New", "Contacted", "Quoted", "Won", "Lost"]) {
+              const option = document.createElement("option");
+              option.value = stage;
+              option.textContent = stage;
+              option.selected = lead.stage === stage;
+              stageSelect.append(option);
+            }
+            stageSelect.addEventListener("change", () => {
+              lead.stage = stageSelect.value;
+              save();
+              render();
+            });
+            row.append(makeCell(stageSelect));
+            rows.append(row);
+          }
+
+          document.querySelector("#empty-state").hidden = filtered.length !== 0;
+          document.querySelector("#lead-total").textContent = `${filtered.length} ${filtered.length === 1 ? "lead" : "leads"}${filtered.length !== leads.length ? ` shown · ${leads.length} total` : ""}`;
+        }
+
+        function closeDialog() {
+          dialog.close();
+          form.reset();
+          document.querySelector("#follow-up").value = todayString;
+        }
+
+        document.querySelector("#add-lead-button").addEventListener("click", () => dialog.showModal());
+        document.querySelector("#close-dialog").addEventListener("click", closeDialog);
+        document.querySelector("#cancel-dialog").addEventListener("click", closeDialog);
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) closeDialog();
+        });
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const values = new FormData(form);
+          leads.unshift({
+            id: crypto.randomUUID(),
+            name: values.get("name").trim(),
+            company: values.get("company").trim(),
+            phone: values.get("phone").trim(),
+            email: values.get("email").trim(),
+            service: values.get("service").trim(),
+            value: Number(values.get("value")) || 0,
+            followUp: values.get("followUp"),
+            source: values.get("source"),
+            stage: "New",
+            createdAt: todayString
+          });
+          save();
+          closeDialog();
+          render();
+        });
+        search.addEventListener("input", render);
+        stageFilter.addEventListener("change", render);
+        render();
+      })();
+    </script>
+  </body>
+</html>
